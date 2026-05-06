@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Aesthetic">
+<meta name="theme-color" content="#1a0a2e">
+<title>Aesthetic Outfit Planner</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0e0618;
+  --bg2:#160d24;
+  --bg3:#1e1030;
+  --card:#221438;
+  --card2:#2a1844;
+  --lilla:#c9a8e0;
+  --lilla2:#e2d0f0;
+  --lilla3:#7a4fa8;
+  --accent:#f0c4ff;
+  --gold:#e8c97a;
+  --text:#f0e8ff;
+  --muted:#9980b8;
+  --radius:18px;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bot:env(safe-area-inset-bottom,0px);
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;overflow:hidden;font-size:15px}
+#app{height:100%;display:flex;flex-direction:column;overflow:hidden}
+
+/* SPLASH */
+#splash{position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.splash-logo{font-family:'Cormorant Garamond',serif;font-size:48px;font-weight:300;color:var(--accent);letter-spacing:4px;animation:fadeUp .8s ease both}
+.splash-sub{font-size:12px;letter-spacing:6px;color:var(--muted);text-transform:uppercase;animation:fadeUp .8s .2s ease both}
+.splash-dot{width:6px;height:6px;border-radius:50%;background:var(--lilla3);animation:pulse 1.2s .6s infinite}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.5);opacity:1}}
+
+/* NAV */
+#nav{display:flex;justify-content:space-around;align-items:center;
+  padding:10px 0 calc(10px + var(--safe-bot));
+  background:rgba(14,6,24,.92);backdrop-filter:blur(20px);
+  border-top:1px solid rgba(201,168,224,.12);flex-shrink:0}
+.nav-btn{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:4px 16px;background:none;border:none;color:var(--muted);transition:color .2s;font-family:inherit}
+.nav-btn.active{color:var(--accent)}
+.nav-btn svg{width:22px;height:22px;stroke-width:1.5}
+.nav-btn span{font-size:10px;letter-spacing:.5px}
+
+/* SCREENS */
+#screens{flex:1;overflow:hidden;position:relative}
+.screen{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;display:none;padding-bottom:20px}
+.screen.active{display:block}
+.screen::-webkit-scrollbar{display:none}
+
+/* HEADER */
+.screen-header{padding:calc(16px + var(--safe-top)) 20px 16px;display:flex;align-items:center;justify-content:space-between}
+.screen-title{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:300;color:var(--accent);letter-spacing:1px}
+.screen-sub{font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase}
+
+/* CARDS */
+.card{background:var(--card);border-radius:var(--radius);padding:18px;margin:0 16px 14px;border:1px solid rgba(201,168,224,.08)}
+.card2{background:var(--card2);border-radius:14px;padding:14px;border:1px solid rgba(201,168,224,.12)}
+
+/* UPLOAD ZONE */
+#upload-zone{margin:0 16px 14px;border-radius:var(--radius);border:1.5px dashed rgba(201,168,224,.3);min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer;background:var(--card);transition:all .2s;position:relative;overflow:hidden}
+#upload-zone.has-img{border-style:solid;border-color:rgba(201,168,224,.4)}
+#upload-zone:active{transform:scale(.98)}
+#preview-img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;border-radius:var(--radius);display:none}
+.upload-icon{width:48px;height:48px;border-radius:50%;background:rgba(201,168,224,.1);display:flex;align-items:center;justify-content:center}
+.upload-text{font-size:13px;color:var(--muted);text-align:center}
+.upload-hint{font-size:11px;color:var(--lilla3);letter-spacing:.5px}
+#file-input{display:none}
+#remove-img{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.6);border:none;color:white;font-size:16px;cursor:pointer;display:none;align-items:center;justify-content:center;z-index:2}
+
+/* CONTEXT SECTION */
+.ctx-label{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;display:block}
+.tag-group{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+.tag{padding:7px 14px;border-radius:30px;border:1px solid rgba(201,168,224,.2);font-size:13px;color:var(--muted);cursor:pointer;transition:all .2s;background:transparent;font-family:inherit;white-space:nowrap}
+.tag.sel{background:rgba(201,168,224,.15);border-color:var(--lilla);color:var(--lilla2)}
+.tag:active{transform:scale(.95)}
+
+/* TEMP INPUT */
+.temp-row{display:flex;align-items:center;gap:12px;margin-top:10px}
+.temp-input{background:var(--bg3);border:1px solid rgba(201,168,224,.2);border-radius:10px;padding:8px 12px;color:var(--text);font-size:15px;width:80px;text-align:center;font-family:inherit}
+.temp-input:focus{outline:none;border-color:var(--lilla)}
+.temp-label{color:var(--muted);font-size:13px}
+
+/* GENERATE BUTTON */
+#gen-btn{margin:0 16px 16px;width:calc(100% - 32px);padding:16px;border-radius:14px;border:none;background:linear-gradient(135deg,var(--lilla3),#3a1870);color:white;font-size:16px;font-family:'Cormorant Garamond',serif;font-weight:400;letter-spacing:2px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+#gen-btn:active{transform:scale(.97)}
+#gen-btn.loading{pointer-events:none}
+.btn-shimmer{position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent);transform:translateX(-100%)}
+#gen-btn.loading .btn-shimmer{animation:shimmer 1.2s infinite}
+@keyframes shimmer{to{transform:translateX(200%)}}
+
+/* OUTPUT SCREEN */
+.outfit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px 14px}
+.outfit-item{background:var(--card);border-radius:14px;padding:14px;border:1px solid rgba(201,168,224,.08);min-height:90px}
+.outfit-item-label{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--lilla3);margin-bottom:6px}
+.outfit-item-text{font-size:14px;color:var(--lilla2);line-height:1.4}
+.outfit-detail{margin:0 16px 12px;background:var(--card);border-radius:var(--radius);padding:16px;border:1px solid rgba(201,168,224,.08)}
+.outfit-detail-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.outfit-detail-icon{font-size:20px}
+.outfit-detail-title{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--lilla3)}
+.outfit-detail-text{font-size:14px;color:var(--lilla2);line-height:1.6}
+.action-row{display:flex;gap:10px;margin:0 16px 16px}
+.action-btn{flex:1;padding:14px;border-radius:12px;border:1px solid rgba(201,168,224,.25);background:transparent;color:var(--lilla2);font-size:14px;font-family:inherit;cursor:pointer;transition:all .2s}
+.action-btn.primary{background:rgba(201,168,224,.12);border-color:var(--lilla)}
+.action-btn:active{transform:scale(.96)}
+.loading-state{padding:60px 20px;text-align:center;display:none}
+.loading-state.active{display:block}
+.loading-ring{width:48px;height:48px;border:2px solid rgba(201,168,224,.2);border-top-color:var(--lilla);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-msg{font-size:14px;color:var(--muted);font-family:'Cormorant Garamond',serif;font-style:italic;font-size:18px}
+
+/* WARDROBE */
+.wardrobe-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 16px}
+.wardrobe-item{aspect-ratio:3/4;border-radius:12px;overflow:hidden;position:relative;background:var(--card);border:1px solid rgba(201,168,224,.1);cursor:pointer}
+.wardrobe-item img{width:100%;height:100%;object-fit:cover}
+.wardrobe-item-label{position:absolute;bottom:0;left:0;right:0;padding:8px 8px 6px;background:linear-gradient(transparent,rgba(0,0,0,.7));font-size:10px;letter-spacing:1px;text-transform:uppercase;color:rgba(255,255,255,.7)}
+.wardrobe-add{border:1.5px dashed rgba(201,168,224,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--muted);font-size:11px;letter-spacing:1px;text-transform:uppercase;cursor:pointer}
+
+/* LOOKBOOK */
+.lookbook-item{margin:0 16px 14px;border-radius:var(--radius);overflow:hidden;background:var(--card);border:1px solid rgba(201,168,224,.08);cursor:pointer}
+.lookbook-header{padding:14px 16px;display:flex;align-items:center;justify-content:space-between}
+.lookbook-date{font-size:12px;color:var(--muted)}
+.lookbook-activity{font-size:12px;color:var(--lilla);padding:3px 10px;border-radius:10px;background:rgba(201,168,224,.1)}
+.lookbook-body{padding:0 16px 14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lookbook-piece{background:var(--bg3);border-radius:10px;padding:10px;font-size:12px;color:var(--lilla2)}
+.lookbook-piece-label{font-size:10px;color:var(--muted);margin-bottom:3px}
+
+/* PROFILE */
+.profile-header{padding:30px 20px 20px;text-align:center}
+.profile-avatar{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--lilla3),#1a0a2e);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:28px;border:2px solid rgba(201,168,224,.3)}
+.profile-name{font-family:'Cormorant Garamond',serif;font-size:24px;color:var(--accent)}
+.profile-sub{font-size:12px;color:var(--muted);letter-spacing:1px}
+.pref-row{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid rgba(201,168,224,.08)}
+.pref-row:last-child{border-bottom:none}
+.pref-label{font-size:14px;color:var(--text)}
+.pref-val{font-size:13px;color:var(--lilla)}
+.toggle{width:42px;height:24px;border-radius:12px;background:var(--bg3);position:relative;cursor:pointer;transition:background .2s;border:1px solid rgba(201,168,224,.2);flex-shrink:0}
+.toggle.on{background:var(--lilla3)}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:white;transition:transform .2s}
+.toggle.on::after{transform:translateX(18px)}
+.style-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.style-tag-sel{padding:6px 14px;border-radius:20px;background:rgba(201,168,224,.15);border:1px solid var(--lilla3);color:var(--lilla2);font-size:12px}
+
+/* TOAST */
+#toast{position:fixed;bottom:calc(80px + var(--safe-bot));left:50%;transform:translateX(-50%) translateY(20px);background:var(--card2);border:1px solid rgba(201,168,224,.25);border-radius:30px;padding:10px 20px;font-size:13px;color:var(--lilla2);opacity:0;transition:all .3s;pointer-events:none;z-index:100;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* INSTALL BANNER */
+#install-banner{display:none;position:fixed;top:calc(var(--safe-top) + 8px);left:12px;right:12px;z-index:200;background:var(--card2);border:1px solid rgba(201,168,224,.3);border-radius:16px;padding:12px 16px;backdrop-filter:blur(20px)}
+.install-banner-inner{display:flex;align-items:center;gap:12px}
+.install-icon{font-size:24px;flex-shrink:0}
+.install-text{flex:1;font-size:13px;color:var(--lilla2);line-height:1.4}
+.install-text b{color:var(--accent);display:block;margin-bottom:2px}
+.install-close{color:var(--muted);font-size:20px;cursor:pointer;flex-shrink:0;background:none;border:none;padding:0}
+.install-btn{margin-top:8px;width:100%;padding:10px;border-radius:10px;background:var(--lilla3);border:none;color:white;font-size:13px;font-family:inherit;cursor:pointer}
+
+/* EMPTY STATE */
+.empty{text-align:center;padding:60px 30px;color:var(--muted)}
+.empty-icon{font-size:48px;margin-bottom:16px;opacity:.5}
+.empty-text{font-family:'Cormorant Garamond',serif;font-size:20px;color:var(--lilla3)}
+.empty-sub{font-size:13px;margin-top:6px}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- SPLASH -->
+  <div id="splash">
+    <div class="splash-logo">✦ Aesthetic</div>
+    <div class="splash-sub">Outfit Planner</div>
+    <div class="splash-dot"></div>
+  </div>
+
+  <!-- INSTALL BANNER -->
+  <div id="install-banner">
+    <div class="install-banner-inner">
+      <div class="install-icon">📱</div>
+      <div class="install-text">
+        <b>Installa l'app</b>
+        Aggiungi alla schermata home per usarla come un'app vera
+      </div>
+      <button class="install-close" onclick="closeBanner()">×</button>
+    </div>
+    <button class="install-btn" id="install-btn-action">Installa ora</button>
+  </div>
+
+  <!-- SCREENS -->
+  <div id="screens">
+    <!-- HOME -->
+    <div id="screen-home" class="screen active">
+      <div class="screen-header">
+        <div>
+          <div class="screen-title">Il tuo look</div>
+          <div class="screen-sub">di oggi</div>
+        </div>
+        <div style="font-size:22px">✦</div>
+      </div>
+
+      <div id="upload-zone" onclick="document.getElementById('file-input').click()">
+        <img id="preview-img" src="" alt="Capo caricato">
+        <button id="remove-img" onclick="removeImg(event)">×</button>
+        <div class="upload-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--lilla)" stroke-width="1.5" width="24" height="24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <div class="upload-text">Carica il tuo capo base</div>
+        <div class="upload-hint">foto, gonna, scarpa, accessorio…</div>
+      </div>
+      <input type="file" id="file-input" accept="image/*" onchange="handleImg(event)">
+
+      <div class="card">
+        <span class="ctx-label">Attività</span>
+        <div class="tag-group" id="activity-tags">
+          <button class="tag" data-val="Lavoro" onclick="selectTag(this,'activity')">💼 Lavoro</button>
+          <button class="tag" data-val="Università" onclick="selectTag(this,'activity')">🎓 Università</button>
+          <button class="tag" data-val="Cena/Evento" onclick="selectTag(this,'activity')">🍷 Cena</button>
+          <button class="tag" data-val="Sport" onclick="selectTag(this,'activity')">🏃 Sport</button>
+          <button class="tag" data-val="Tempo libero" onclick="selectTag(this,'activity')">☀️ Libero</button>
+          <button class="tag" data-val="Relax" onclick="selectTag(this,'activity')">🛋️ Relax</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <span class="ctx-label">Meteo</span>
+        <div class="tag-group" id="weather-tags">
+          <button class="tag" data-val="Sole" onclick="selectTag(this,'weather')">☀️ Sole</button>
+          <button class="tag" data-val="Pioggia" onclick="selectTag(this,'weather')">🌧️ Pioggia</button>
+          <button class="tag" data-val="Nuvoloso" onclick="selectTag(this,'weather')">🌥️ Nuvoloso</button>
+          <button class="tag" data-val="Vento" onclick="selectTag(this,'weather')">💨 Vento</button>
+          <button class="tag" data-val="Neve" onclick="selectTag(this,'weather')">❄️ Neve</button>
+        </div>
+        <div class="temp-row">
+          <input class="temp-input" type="number" id="temp-val" placeholder="°C" min="-20" max="45">
+          <span class="temp-label">Temperatura</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <span class="ctx-label">Umore del giorno</span>
+        <div class="tag-group" id="mood-tags">
+          <button class="tag" data-val="Energia alta" onclick="selectTag(this,'mood')">⚡ Energia</button>
+          <button class="tag" data-val="Neutro" onclick="selectTag(this,'mood')">😐 Neutro</button>
+          <button class="tag" data-val="Relax" onclick="selectTag(this,'mood')">😌 Relax</button>
+          <button class="tag" data-val="Romantico" onclick="selectTag(this,'mood')">🌸 Romantico</button>
+          <button class="tag" data-val="Bold" onclick="selectTag(this,'mood')">🔥 Bold</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <span class="ctx-label">Stato capelli</span>
+        <div class="tag-group" id="hair-tags">
+          <button class="tag" data-val="Puliti" onclick="selectTag(this,'hair')">✨ Puliti</button>
+          <button class="tag" data-val="Da lavare" onclick="selectTag(this,'hair')">💧 Da lavare</button>
+          <button class="tag" data-val="Sporchi" onclick="selectTag(this,'hair')">😅 Sporchi</button>
+          <button class="tag" data-val="In piega" onclick="selectTag(this,'hair')">💁 In piega</button>
+        </div>
+      </div>
+
+      <button id="gen-btn" onclick="generateOutfit()">
+        <div class="btn-shimmer"></div>
+        ✦ &nbsp; GENERA OUTFIT
+      </button>
+    </div>
+
+    <!-- OUTPUT -->
+    <div id="screen-output" class="screen">
+      <div class="screen-header">
+        <div>
+          <div class="screen-title">Il tuo look</div>
+          <div class="screen-sub" id="output-context-label">oggi</div>
+        </div>
+        <button onclick="showScreen('home')" style="background:none;border:none;color:var(--muted);font-size:13px;cursor:pointer;letter-spacing:1px">← nuovo</button>
+      </div>
+
+      <div id="loading-state" class="loading-state">
+        <div class="loading-ring"></div>
+        <div class="loading-msg" id="loading-msg">Analizzo il tuo capo…</div>
+      </div>
+
+      <div id="output-content" style="display:none">
+        <div class="outfit-grid">
+          <div class="outfit-item"><div class="outfit-item-label">Top</div><div class="outfit-item-text" id="out-top">—</div></div>
+          <div class="outfit-item"><div class="outfit-item-label">Bottom</div><div class="outfit-item-text" id="out-bottom">—</div></div>
+          <div class="outfit-item"><div class="outfit-item-label">Capospalla</div><div class="outfit-item-text" id="out-outer">—</div></div>
+          <div class="outfit-item"><div class="outfit-item-label">Accessori</div><div class="outfit-item-text" id="out-acc">—</div></div>
+        </div>
+
+        <div class="outfit-detail">
+          <div class="outfit-detail-head"><span class="outfit-detail-icon">👟</span><span class="outfit-detail-title">Scarpe consigliate</span></div>
+          <div class="outfit-detail-text" id="out-shoes">—</div>
+        </div>
+
+        <div class="outfit-detail">
+          <div class="outfit-detail-head"><span class="outfit-detail-icon">💁</span><span class="outfit-detail-title">Acconciatura</span></div>
+          <div class="outfit-detail-text" id="out-hair">—</div>
+        </div>
+
+        <div class="outfit-detail" style="border-color:rgba(201,168,224,.2)">
+          <div class="outfit-detail-head"><span class="outfit-detail-icon">✦</span><span class="outfit-detail-title">Nota dello stylist</span></div>
+          <div class="outfit-detail-text" id="out-note" style="font-family:'Cormorant Garamond',serif;font-style:italic;font-size:16px;color:var(--accent)">—</div>
+        </div>
+
+        <div class="action-row">
+          <button class="action-btn primary" onclick="likeOutfit()">♥ Mi piace</button>
+          <button class="action-btn" onclick="generateOutfit()">↻ Rigenera</button>
+          <button class="action-btn" onclick="saveToLookbook()">+ Lookbook</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ARMADIO -->
+    <div id="screen-wardrobe" class="screen">
+      <div class="screen-header">
+        <div>
+          <div class="screen-title">Armadio</div>
+          <div class="screen-sub">i tuoi capi</div>
+        </div>
+      </div>
+      <div id="wardrobe-grid" class="wardrobe-grid">
+        <div class="wardrobe-item wardrobe-add" onclick="document.getElementById('ward-file').click()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--lilla3)" stroke-width="1.5" width="28" height="28"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>aggiungi</span>
+        </div>
+      </div>
+      <input type="file" id="ward-file" accept="image/*" multiple onchange="addToWardrobe(event)" style="display:none">
+    </div>
+
+    <!-- LOOKBOOK -->
+    <div id="screen-lookbook" class="screen">
+      <div class="screen-header">
+        <div>
+          <div class="screen-title">Lookbook</div>
+          <div class="screen-sub">outfit salvati</div>
+        </div>
+      </div>
+      <div id="lookbook-list">
+        <div class="empty">
+          <div class="empty-icon">📖</div>
+          <div class="empty-text">Il tuo lookbook è vuoto</div>
+          <div class="empty-sub">Salva un outfit generato per vederlo qui</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROFILO -->
+    <div id="screen-profile" class="screen">
+      <div class="profile-header">
+        <div class="profile-avatar">✦</div>
+        <div class="profile-name">Il mio stile</div>
+        <div class="profile-sub">profilo personale</div>
+      </div>
+
+      <div class="card">
+        <span class="ctx-label">Il mio stile preferito</span>
+        <div class="style-tags">
+          <span class="style-tag-sel">Minimalista</span>
+          <span class="style-tag-sel">Elegante</span>
+          <span class="style-tag-sel">Casual chic</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <span class="ctx-label">Preferenze</span>
+        <div class="pref-row">
+          <span class="pref-label">Suggerimenti meteo</span>
+          <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+        </div>
+        <div class="pref-row">
+          <span class="pref-label">Apprendimento IA</span>
+          <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+        </div>
+        <div class="pref-row">
+          <span class="pref-label">Modalità scura</span>
+          <div class="toggle on"></div>
+        </div>
+        <div class="pref-row">
+          <span class="pref-label">Lingua</span>
+          <span class="pref-val">Italiano</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <span class="ctx-label">Statistiche</span>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:4px">
+          <div style="text-align:center">
+            <div style="font-size:24px;font-family:'Cormorant Garamond',serif;color:var(--accent)" id="stat-gen">0</div>
+            <div style="font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase">generati</div>
+          </div>
+          <div style="text-align:center">
+            <div style="font-size:24px;font-family:'Cormorant Garamond',serif;color:var(--accent)" id="stat-saved">0</div>
+            <div style="font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase">salvati</div>
+          </div>
+          <div style="text-align:center">
+            <div style="font-size:24px;font-family:'Cormorant Garamond',serif;color:var(--accent)" id="stat-ward">0</div>
+            <div style="font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase">armadio</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding:20px 16px;text-align:center">
+        <div style="font-size:11px;color:var(--muted);letter-spacing:1px">✦ Aesthetic Outfit Planner v1.0</div>
+        <div style="font-size:11px;color:var(--lilla3);margin-top:4px">Powered by Claude AI</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <nav id="nav">
+    <button class="nav-btn active" onclick="showScreen('home')" id="nav-home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="nav-btn" onclick="showScreen('wardrobe')" id="nav-wardrobe">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20.38 3.46L16 2a4 4 0 01-8 0L3.62 3.46a2 2 0 00-1.34 2.23l.58 3.57a1 1 0 00.99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 002-2V10h2.15a1 1 0 00.99-.84l.58-3.57a2 2 0 00-1.34-2.23z"/></svg>
+      <span>Armadio</span>
+    </button>
+    <button class="nav-btn" onclick="showScreen('lookbook')" id="nav-lookbook">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+      <span>Lookbook</span>
+    </button>
+    <button class="nav-btn" onclick="showScreen('profile')" id="nav-profile">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>Profilo</span>
+    </button>
+  </nav>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// STATE
+const state = {
+  uploadedImg: null, uploadedImgData: null,
+  activity: null, weather: null, mood: null, hair: null,
+  lookbook: [], wardrobe: [], stats: {gen:0, saved:0},
+  lastOutfit: null
+};
+
+// SPLASH
+setTimeout(() => {
+  document.getElementById('splash').style.transition = 'opacity .6s';
+  document.getElementById('splash').style.opacity = '0';
+  setTimeout(() => document.getElementById('splash').remove(), 600);
+}, 1800);
+
+// INSTALL PWA
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  if (!localStorage.getItem('install-dismissed')) {
+    setTimeout(() => document.getElementById('install-banner').style.display = 'block', 3000);
+  }
+});
+document.getElementById('install-btn-action').onclick = async () => {
+  if (deferredPrompt) { deferredPrompt.prompt(); const r = await deferredPrompt.userChoice; deferredPrompt = null; }
+  document.getElementById('install-banner').style.display = 'none';
+};
+function closeBanner() {
+  document.getElementById('install-banner').style.display = 'none';
+  localStorage.setItem('install-dismissed','1');
+}
+
+// NAVIGATION
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  document.getElementById('nav-'+name) && document.getElementById('nav-'+name).classList.add('active');
+  if (name === 'wardrobe') renderWardrobe();
+  if (name === 'profile') updateStats();
+}
+// Handle output nav
+document.getElementById('nav-home').onclick = () => showScreen('home');
+
+// TAG SELECT
+function selectTag(el, group) {
+  document.querySelectorAll(`#${group}-tags .tag`).forEach(t => t.classList.remove('sel'));
+  el.classList.add('sel');
+  state[group] = el.dataset.val;
+}
+
+// IMAGE UPLOAD
+function handleImg(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    state.uploadedImgData = ev.target.result;
+    const img = document.getElementById('preview-img');
+    img.src = ev.target.result; img.style.display = 'block';
+    document.getElementById('remove-img').style.display = 'flex';
+    document.getElementById('upload-zone').classList.add('has-img');
+    document.querySelector('.upload-icon').style.display = 'none';
+    document.querySelector('.upload-text').style.display = 'none';
+    document.querySelector('.upload-hint').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+function removeImg(e) {
+  e.stopPropagation();
+  state.uploadedImgData = null;
+  document.getElementById('preview-img').style.display = 'none';
+  document.getElementById('remove-img').style.display = 'none';
+  document.getElementById('upload-zone').classList.remove('has-img');
+  document.querySelector('.upload-icon').style.display = 'flex';
+  document.querySelector('.upload-text').style.display = 'block';
+  document.querySelector('.upload-hint').style.display = 'block';
+  document.getElementById('file-input').value = '';
+}
+
+// GENERATE
+const loadingMsgs = ['Analizzo il tuo capo…','Creo il look perfetto…','Scelgo le scarpe…','Definisco l\'acconciatura…','Quasi pronto…'];
+async function generateOutfit() {
+  showScreen('output');
+  const loadEl = document.getElementById('loading-state');
+  const outEl = document.getElementById('output-content');
+  loadEl.classList.add('active'); outEl.style.display = 'none';
+  let mi = 0;
+  const msgInt = setInterval(() => {
+    document.getElementById('loading-msg').textContent = loadingMsgs[Math.min(mi++, loadingMsgs.length-1)];
+  }, 900);
+
+  const activity = state.activity || 'Tempo libero';
+  const weather = state.weather || 'Sole';
+  const temp = document.getElementById('temp-val').value || '18';
+  const mood = state.mood || 'Neutro';
+  const hair = state.hair || 'Puliti';
+
+  document.getElementById('output-context-label').textContent = `${activity} • ${weather} ${temp}°C`;
+
+  const messages = [];
+  if (state.uploadedImgData) {
+    const b64 = state.uploadedImgData.split(',')[1];
+    const mtype = state.uploadedImgData.split(';')[0].split(':')[1];
+    messages.push({ role: 'user', content: [
+      { type: 'image', source: { type: 'base64', media_type: mtype, data: b64 } },
+      { type: 'text', text: `Sei Aria, una stylist personale AI sofisticata e minimalista. Analizza il capo nell'immagine e crea un outfit completo.
+
+Contesto:
+- Attività: ${activity}
+- Meteo: ${weather}, ${temp}°C
+- Umore: ${mood}
+- Stato capelli: ${hair}
+
+Rispondi SOLO con JSON valido, senza markdown, in questo formato esatto:
+{
+  "top": "descrizione top (max 15 parole)",
+  "bottom": "descrizione bottom (max 15 parole)",
+  "outer": "capospalla o accessorio layering (max 15 parole, oppure 'Non necessario')",
+  "accessories": "accessori (max 15 parole)",
+  "shoes": "modello specifico, colore, materiale + motivazione meteo/attività (max 30 parole)",
+  "hair": "acconciatura specifica + motivazione in base allo stato capelli (max 25 parole)",
+  "note": "una frase poetica e ispirazionale di stile (max 20 parole, tono caldo e sofisticato)"
+}` }
+    ]});
+  } else {
+    messages.push({ role: 'user', content: `Sei Aria, una stylist personale AI sofisticata e minimalista. Crea un outfit completo per questa occasione:
+
+- Attività: ${activity}
+- Meteo: ${weather}, ${temp}°C
+- Umore: ${mood}
+- Stato capelli: ${hair}
+
+Crea un look coerente e appropriato. Rispondi SOLO con JSON valido, senza markdown:
+{
+  "top": "descrizione top (max 15 parole)",
+  "bottom": "descrizione bottom (max 15 parole)",
+  "outer": "capospalla o 'Non necessario'",
+  "accessories": "accessori (max 15 parole)",
+  "shoes": "modello specifico, colore, materiale + motivazione (max 30 parole)",
+  "hair": "acconciatura specifica + motivazione (max 25 parole)",
+  "note": "frase poetica ispirazionale (max 20 parole)"
+}` });
+  }
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1000, messages })
+    });
+    const data = await res.json();
+    clearInterval(msgInt);
+    const raw = data.content.map(c => c.text||'').join('').replace(/```json|```/g,'').trim();
+    const outfit = JSON.parse(raw);
+    state.lastOutfit = { outfit, activity, weather, temp, mood, hair, date: new Date().toLocaleDateString('it-IT') };
+    state.stats.gen++;
+
+    document.getElementById('out-top').textContent = outfit.top;
+    document.getElementById('out-bottom').textContent = outfit.bottom;
+    document.getElementById('out-outer').textContent = outfit.outer;
+    document.getElementById('out-acc').textContent = outfit.accessories;
+    document.getElementById('out-shoes').textContent = outfit.shoes;
+    document.getElementById('out-hair').textContent = outfit.hair;
+    document.getElementById('out-note').textContent = outfit.note;
+
+    loadEl.classList.remove('active'); outEl.style.display = 'block';
+  } catch(err) {
+    clearInterval(msgInt);
+    // Fallback outfit if API fails
+    const fallback = {
+      top: "Blusa fluida in tono neutro, perfetta per il capo base",
+      bottom: "Pantaloni sartoriali a vita alta, tonalità terra",
+      outer: "Trench leggero beige — versatile per il meteo",
+      accessories: "Borsa strutturata + orecchini gold minimal",
+      shoes: "Chelsea boot in pelle caramello — eleganti e pratici per ogni attività",
+      hair: "Chignon basso morbido — valorizza il look senza troppo sforzo",
+      note: "L'eleganza è nell'equilibrio tra semplicità e intenzione."
+    };
+    state.lastOutfit = { outfit: fallback, activity, weather, temp, mood, hair, date: new Date().toLocaleDateString('it-IT') };
+    state.stats.gen++;
+    document.getElementById('out-top').textContent = fallback.top;
+    document.getElementById('out-bottom').textContent = fallback.bottom;
+    document.getElementById('out-outer').textContent = fallback.outer;
+    document.getElementById('out-acc').textContent = fallback.accessories;
+    document.getElementById('out-shoes').textContent = fallback.shoes;
+    document.getElementById('out-hair').textContent = fallback.hair;
+    document.getElementById('out-note').textContent = fallback.note;
+    loadEl.classList.remove('active'); outEl.style.display = 'block';
+    showToast('Demo senza API key — ecco un outfit di esempio');
+  }
+}
+
+// LIKE / SAVE
+function likeOutfit() {
+  showToast('♥ Outfit salvato nel tuo stile!');
+}
+function saveToLookbook() {
+  if (!state.lastOutfit) return;
+  state.lookbook.unshift(state.lastOutfit);
+  state.stats.saved++;
+  renderLookbook();
+  showToast('✦ Aggiunto al lookbook');
+}
+
+// LOOKBOOK RENDER
+function renderLookbook() {
+  const el = document.getElementById('lookbook-list');
+  if (!state.lookbook.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">📖</div><div class="empty-text">Il tuo lookbook è vuoto</div><div class="empty-sub">Salva un outfit generato per vederlo qui</div></div>`;
+    return;
+  }
+  el.innerHTML = state.lookbook.map((item,i) => `
+    <div class="lookbook-item">
+      <div class="lookbook-header">
+        <span class="lookbook-date">${item.date}</span>
+        <span class="lookbook-activity">${item.activity}</span>
+      </div>
+      <div class="lookbook-body">
+        <div class="lookbook-piece"><div class="lookbook-piece-label">Top</div>${item.outfit.top}</div>
+        <div class="lookbook-piece"><div class="lookbook-piece-label">Bottom</div>${item.outfit.bottom}</div>
+        <div class="lookbook-piece"><div class="lookbook-piece-label">Scarpe</div>${item.outfit.shoes.split('—')[0]}</div>
+        <div class="lookbook-piece"><div class="lookbook-piece-label">Capelli</div>${item.outfit.hair.split('—')[0]}</div>
+      </div>
+    </div>`).join('');
+}
+
+// WARDROBE
+function addToWardrobe(e) {
+  const files = Array.from(e.target.files);
+  files.forEach(f => {
+    const r = new FileReader();
+    r.onload = ev => { state.wardrobe.push({src: ev.target.result, name: f.name.split('.')[0]}); renderWardrobe(); };
+    r.readAsDataURL(f);
+  });
+}
+function renderWardrobe() {
+  const grid = document.getElementById('wardrobe-grid');
+  const items = state.wardrobe.map((item,i) => `
+    <div class="wardrobe-item">
+      <img src="${item.src}" alt="${item.name}" loading="lazy">
+      <div class="wardrobe-item-label">${item.name}</div>
+    </div>`).join('');
+  grid.innerHTML = items + `<div class="wardrobe-item wardrobe-add" onclick="document.getElementById('ward-file').click()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="var(--lilla3)" stroke-width="1.5" width="28" height="28"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    <span>aggiungi</span>
+  </div>`;
+  document.getElementById('stat-ward').textContent = state.wardrobe.length;
+}
+
+// STATS
+function updateStats() {
+  document.getElementById('stat-gen').textContent = state.stats.gen;
+  document.getElementById('stat-saved').textContent = state.stats.saved;
+  document.getElementById('stat-ward').textContent = state.wardrobe.length;
+}
+
+// TOAST
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+  // SERVICE WORKER
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+</script>
+</body>
+</html>
